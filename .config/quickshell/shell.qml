@@ -128,7 +128,7 @@ ShellRoot {
         color: Theme.text
         font.family: "Fira Sans"
         font.weight: Font.DemiBold
-        font.pixelSize: 14
+        font.pixelSize: 15
     }
 
     // Font Awesome 6 Free (Solid) glyph
@@ -137,7 +137,7 @@ ShellRoot {
         color: Theme.text
         font.family: "Font Awesome 6 Free"
         font.weight: Font.Black          // 900 = Solid style
-        font.pixelSize: 14
+        font.pixelSize: 15
     }
 
     // Thin vertical bar between modules
@@ -233,7 +233,7 @@ ShellRoot {
         implicitHeight: 28
         radius: 8
         color: nbm.containsMouse ? Theme.hover : "transparent"
-        Icon { anchors.centerIn: parent; text: nb.icon; font.pixelSize: 12 }
+        Icon { anchors.centerIn: parent; text: nb.icon; font.pixelSize: 15 }
         MouseArea {
             id: nbm
             anchors.fill: parent
@@ -248,7 +248,7 @@ ShellRoot {
         id: tb
         property string label
         property bool active: false
-        property int fontSize: 13
+        property int fontSize: 15
         signal clicked()
         implicitWidth: tbt.implicitWidth + 20
         implicitHeight: 28
@@ -298,7 +298,7 @@ ShellRoot {
                 return n.charAt(0).toUpperCase() + n.slice(1)
                     + (mg.year !== mg.refYear ? " " + mg.year : "");
             }
-            font.pixelSize: mg.compact ? 12 : 14
+            font.pixelSize: mg.compact ? 14 : 16
             color: mg.emphasized ? Theme.text : Theme.textDim
             MouseArea {
                 anchors.fill: parent
@@ -322,7 +322,7 @@ ShellRoot {
                     text: Qt.locale().dayName(mg.mondayFirst ? (index + 1) % 7 : index,
                                               Locale.ShortFormat).substring(0, 2)
                     color: Theme.textDim
-                    font.pixelSize: mg.compact ? 10 : 12
+                    font.pixelSize: mg.compact ? 12 : 14
                 }
             }
 
@@ -348,7 +348,7 @@ ShellRoot {
                         visible: dayCell.valid
                         text: dayCell.day
                         color: dayCell.isToday ? Theme.activeText : Theme.text
-                        font.pixelSize: mg.compact ? 11 : 13
+                        font.pixelSize: mg.compact ? 13 : 15
                     }
                 }
             }
@@ -492,7 +492,7 @@ ShellRoot {
                                     anchors.centerIn: parent
                                     text: wsBtn.modelData.id
                                     color: wsBtn.isActive ? Theme.activeText : Theme.textDim
-                                    font.pixelSize: 13
+                                    font.pixelSize: 15
                                 }
                                 MouseArea {
                                     id: wsMouse

@@ -1,0 +1,9 @@
+{
+  "primary": "#bdce80",
+  "background": "#13140d",
+  "primaryContainer": "#3f4c0b",
+  "onPrimaryContainer": "#d9eb99",
+  "outline": "#919283",
+  "outlineVariant": "#46483c",
+  "error": "#ffb4ab"
+}

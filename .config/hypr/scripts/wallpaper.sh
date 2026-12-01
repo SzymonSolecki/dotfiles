@@ -69,12 +69,6 @@ echo ":: Execute matugen with $used_wallpaper"
 $HOME/.cargo/bin/matugen image $used_wallpaper
 
 # -----------------------------------------------------
-# Reload Waybar
-# -----------------------------------------------------
-
-killall -SIGUSR2 waybar
-
-# -----------------------------------------------------
 # Reload Ghostty
 # -----------------------------------------------------
 

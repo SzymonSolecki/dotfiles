@@ -45,3 +45,7 @@ end)
 hl.on("config.reloaded", function()
 	hl.exec_cmd("~/.config/com.ml4w.hyprlandsettings/hyprctl.sh")
 end)
+
+hl.on("hyprland.start", function()
+	hl.exec_cmd("qs")
+end)

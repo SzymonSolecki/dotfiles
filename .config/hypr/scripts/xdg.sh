@@ -53,7 +53,3 @@ systemctl --user start wireplumber
 systemctl --user start xdg-desktop-portal
 systemctl --user start hyprpolkitagent
 systemctl --user start xdg-desktop-portal-gtk
-
-# Run waybar
-sleep $_sleep3
-~/.config/waybar/launch.sh

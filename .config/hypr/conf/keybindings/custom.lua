@@ -114,13 +114,9 @@ hl.bind(mainMod .. " + SHIFT + A", hl.dsp.window.move({ workspace = "name:Gaming
 hl.bind(mainMod .. " + SHIFT + code:191", hl.dsp.window.move({ workspace = "name:Alt", follow = false }))
 hl.bind(mainMod .. " + grave", hl.dsp.workspace.toggle_special("messanger"))
 hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("spotify"))
-hl.bind(mainMod .. " + Z", function()
-	local w = hl.get_active_workspace()
-	if not w then
-		return
-	end
-	hl.dispatch(hl.dsp.workspace.move({ workspace = w.id, monitor = -1 }))
-end)
+hl.bind(mainMod .. " + Z", hl.dsp.workspace.move({ monitor = "+1" }), {
+	description = "Move active workspace to next monitor",
+})
 
 -- Fn keys
 hl.bind(
@@ -139,4 +135,11 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"))
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("pactl set-source-mute @DEFAULT_SOURCE@ toggle"))
 
 -- pass bind for discord push to talk
-hl.bind("code:191", hl.dsp.pass({ window = "class:^(discord)$" }), { ignore_mods = true })
+--
+-- Old
+-- hl.bind("code:191", hl.dsp.pass({ window = "class:^(discord|Discord)$" }), { ignore_mods = true })
+-- hl.bind("F13", hl.dsp.pass({ window = "class:^(discord|Discord)$" }), { ignore_mods = true })
+
+-- New
+-- hl.bind("F13", hl.dsp.global("vesktop:pushToTalk"), { description = "Vesktop: push to talk", ignore_mods = true })
+hl.bind("code:191", hl.dsp.global("vesktop:pushToTalk"), { description = "Vesktop: push to talk", ignore_mods = true })

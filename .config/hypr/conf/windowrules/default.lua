@@ -45,6 +45,14 @@ hl.window_rule({
 })
 
 hl.window_rule({
+	name = "windowrule-8",
+	match = {
+		class = "^(vesktop)$",
+	},
+	workspace = "name:social silent",
+})
+
+hl.window_rule({
 	name = "windowrule-9",
 	match = {
 		class = "^(steam)$",
@@ -72,7 +80,7 @@ hl.window_rule({
 hl.window_rule({
 	name = "firefox_pip_standard",
 	match = {
-		class = "^(zen)$",
+		-- class = "^(zen)$",
 		title = "^(Picture-in-Picture)$",
 	},
 	float = true,
@@ -125,8 +133,6 @@ hl.on("window.open", function(w)
 		return
 	end
 
-	hl.dispatch(hl.dsp.window.float({ action = "set", window = w }))
-
 	local sub
 	sub = hl.on("window.title", function(tw)
 		if tw.address ~= w.address then
@@ -144,11 +150,10 @@ hl.on("window.open", function(w)
 		sub:remove()
 
 		if tw.title:match("^Extension:") then
+			hl.dispatch(hl.dsp.window.float({ action = "set", window = tw }))
 			hl.dispatch(hl.dsp.window.resize({ x = 800, y = 600, window = tw }))
 			hl.dispatch(hl.dsp.window.center({ window = tw }))
 			hl.dispatch(hl.dsp.focus({ window = tw }))
-		else
-			hl.dispatch(hl.dsp.window.float({ action = "unset", window = tw }))
 		end
 	end)
 end)

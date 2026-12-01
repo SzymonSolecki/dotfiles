@@ -27,7 +27,7 @@ hl.workspace_rule({
 
 hl.workspace_rule({
 	workspace = "name:social",
-	layout = "scrolling",
+	-- layout = "scrolling",
 })
 
 -- Assigning workspace to a certain monitor. Below are just examples

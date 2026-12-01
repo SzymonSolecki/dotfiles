@@ -21,7 +21,7 @@ killall -e xdg-desktop-portal-gtk
 killall -e xdg-desktop-portal
 
 # Set required environment variables
-dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=hyprland
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
 
 # Stop all services
 systemctl --user stop pipewire
@@ -34,24 +34,25 @@ systemctl --user stop xdg-desktop-portal-hyprland
 sleep $_sleep1
 
 # Start xdg-desktop-portal-hyprland
-/usr/libexec/xdg-desktop-portal-hyprland &
-sleep $_sleep1
+# /usr/libexec/xdg-desktop-portal-hyprland &
+# sleep $_sleep1
 
 # Start xdg-desktop-portal-gtk
-if [ -f /usr/lib/xdg-desktop-portal-gtk ]; then
-  /usr/lib/xdg-desktop-portal-gtk &
-  sleep $_sleep1
-fi
+# if [ -f /usr/libexec/xdg-desktop-portal-gtk ]; then
+#   /usr/libexec/xdg-desktop-portal-gtk &
+#   sleep $_sleep1
+# fi
 
 # Start xdg-desktop-portal
-/usr/libexec/xdg-desktop-portal &
-sleep $_sleep2
+# /usr/libexec/xdg-desktop-portal &
+# sleep $_sleep2
 
 # Start required services
 systemctl --user start pipewire
 systemctl --user start wireplumber
 systemctl --user start xdg-desktop-portal
-systemctl --user start xdg-desktop-portal-hyprland
+systemctl --user start hyprpolkitagent
+systemctl --user start xdg-desktop-portal-gtk
 
 # Run waybar
 sleep $_sleep3

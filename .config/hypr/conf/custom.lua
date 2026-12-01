@@ -24,19 +24,24 @@ hl.env("SDL_VIDEODRIVER", "wayland")
 
 -- Blur for waybar
 hl.layer_rule({
-    name = "layerrule-1",
-    match = {
-        namespace = "waybar",
-    },
-    blur = true,
+	name = "layerrule-1",
+	match = {
+		namespace = "waybar",
+	},
+	blur = true,
 })
 
 hl.layer_rule({
-    name = "layerrule-2",
-    match = {
-        namespace = "rofi",
-    },
-    blur = true,
-    -- TODO: manual review — disable "ignore_alpha" has no layer_rule directive analog
+	name = "layerrule-2",
+	match = {
+		namespace = "rofi",
+	},
+	blur = true,
+	-- TODO: manual review — disable "ignore_alpha" has no layer_rule directive analog
 })
 
+hl.layer_rule({
+	match = { namespace = "quickshell-bar" },
+	blur = true,
+	ignore_alpha = 0.2,
+})

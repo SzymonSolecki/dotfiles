@@ -24,3 +24,9 @@ hl.monitor({
 	position = "980x1600",
 	scale = "1",
 })
+
+hl.device({
+	name = "hid-222a:0335",
+	output = "HDMI-A-1",
+	enabled = true,
+})

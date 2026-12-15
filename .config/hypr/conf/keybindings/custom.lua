@@ -141,5 +141,8 @@ hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("pactl set-source-mute @DEFAULT_SOUR
 -- hl.bind("F13", hl.dsp.pass({ window = "class:^(discord|Discord)$" }), { ignore_mods = true })
 
 -- New
--- hl.bind("F13", hl.dsp.global("vesktop:pushToTalk"), { description = "Vesktop: push to talk", ignore_mods = true })
-hl.bind("code:191", hl.dsp.global("vesktop:pushToTalk"), { description = "Vesktop: push to talk", ignore_mods = true })
+hl.bind(
+	"code:191",
+	hl.dsp.global("vesktop:pushToTalk"),
+	{ description = "Vesktop: push to talk", ignore_mods = true, non_consuming = true }
+)

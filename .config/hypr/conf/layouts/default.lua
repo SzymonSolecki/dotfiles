@@ -6,7 +6,7 @@
 
 hl.config({
 	master = {
-		orientation = "center",
+		orientation = "left",
 	},
 	binds = {
 		workspace_back_and_forth = true,

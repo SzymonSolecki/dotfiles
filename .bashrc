@@ -37,3 +37,4 @@ if [ -f ~/.bashrc_custom ]; then
 fi
 
 . "$HOME/.local/bin/env"
+. "$HOME/.cargo/env"

@@ -1,5 +1,4 @@
 font-family = "JetBrainsMono Nerd Font Mono"
-alpha-blending = native
 window-decoration = false
 background-opacity = 0.3
 theme = Auto
@@ -10,3 +9,4 @@ quit-after-last-window-closed-delay = 5m
 quit-after-last-window-closed = false
 link-url = true
 link-previews = true
+background-blur = true

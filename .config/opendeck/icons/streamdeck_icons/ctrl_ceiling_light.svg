@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+<defs><linearGradient id="g_ctrl_ceiling_light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2e3a"/><stop offset="1" stop-color="#1a1a22"/></linearGradient></defs>
+<rect width="144" height="144" fill="url(#g_ctrl_ceiling_light)"/>
+<path d="M28 28H116" fill="none" stroke="#8a8a9a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 28V46" fill="none" stroke="#8a8a9a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 84A32 32 0 0 1 104 84Z" fill="#ffd166"/><path d="M50 96L44 110" fill="none" stroke="#ffd166" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 100L72 116" fill="none" stroke="#ffd166" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M94 96L100 110" fill="none" stroke="#ffd166" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

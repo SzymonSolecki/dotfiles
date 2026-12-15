@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+<defs><linearGradient id="g_folder_system" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8aa0"/><stop offset="1" stop-color="#465467"/></linearGradient></defs>
+<rect width="144" height="144" fill="url(#g_folder_system)"/>
+<rect x="66" y="26" width="12" height="20" rx="3" fill="#fff" transform="rotate(0 72 72)"/><rect x="66" y="26" width="12" height="20" rx="3" fill="#fff" transform="rotate(45 72 72)"/><rect x="66" y="26" width="12" height="20" rx="3" fill="#fff" transform="rotate(90 72 72)"/><rect x="66" y="26" width="12" height="20" rx="3" fill="#fff" transform="rotate(135 72 72)"/><rect x="66" y="26" width="12" height="20" rx="3" fill="#fff" transform="rotate(180 72 72)"/><rect x="66" y="26" width="12" height="20" rx="3" fill="#fff" transform="rotate(225 72 72)"/><rect x="66" y="26" width="12" height="20" rx="3" fill="#fff" transform="rotate(270 72 72)"/><rect x="66" y="26" width="12" height="20" rx="3" fill="#fff" transform="rotate(315 72 72)"/><circle cx="72" cy="72" r="30" fill="#fff"/><circle cx="72" cy="72" r="12" fill="#5b6b7f"/>
+</svg>

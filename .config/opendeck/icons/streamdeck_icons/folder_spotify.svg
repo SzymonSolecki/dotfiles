@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+<defs><linearGradient id="g_folder_spotify" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ed36a"/><stop offset="1" stop-color="#12923f"/></linearGradient></defs>
+<rect width="144" height="144" fill="url(#g_folder_spotify)"/>
+<circle cx="72" cy="72" r="46" fill="#fff"/><g fill="none" stroke="#1db954" stroke-linecap="round"><path d="M46 56Q74 47 102 62" stroke-width="8"/><path d="M50 74Q74 66 97 79" stroke-width="7"/><path d="M54 91Q74 85 92 95" stroke-width="6"/></g>
+</svg>

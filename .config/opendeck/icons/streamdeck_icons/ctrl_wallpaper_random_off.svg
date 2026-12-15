@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+<defs><linearGradient id="g_ctrl_wallpaper_random_off" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2e3a"/><stop offset="1" stop-color="#1a1a22"/></linearGradient></defs>
+<rect width="144" height="144" fill="url(#g_ctrl_wallpaper_random_off)"/>
+<rect x="22" y="30" width="86" height="66" rx="9" fill="none" stroke="#6d6d7c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 88L50 64L68 82L82 68L100 88" fill="none" stroke="#6d6d7c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="92" cy="50" r="7" fill="#6d6d7c"/><circle cx="104" cy="98" r="24" fill="#6d6d7c"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M92 88H99L109 108H116"/><path d="M92 108H99L109 88H116"/><path d="M112 84L116 88L112 92"/><path d="M112 104L116 108L112 112"/></g><path d="M26 22L118 122" stroke="#1a1a22" stroke-width="16" stroke-linecap="round"/><path d="M26 22L118 122" stroke="#ff5c5c" stroke-width="9" stroke-linecap="round"/>
+</svg>

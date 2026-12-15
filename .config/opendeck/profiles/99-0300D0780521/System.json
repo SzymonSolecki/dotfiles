@@ -56,7 +56,7 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Bold",
-          "text": "Random\nBG",
+          "text": "",
           "underline": false
         }
       ]
@@ -117,7 +117,7 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "Switch\nAudio\nOutput",
+          "text": "",
           "underline": false
         }
       ]
@@ -328,21 +328,21 @@
         }
       ],
       "context": "Keypad.2.0",
-      "current_state": 2,
+      "current_state": 0,
       "settings": {},
       "states": [
         {
-          "alignment": "top",
+          "alignment": "middle",
           "background_colour": "#000000",
           "colour": "#FFFFFF",
-          "family": "Liberation Sans",
+          "family": "Montserrat",
           "image": "0.png",
           "name": "",
           "show": true,
-          "size": 16,
+          "size": 20,
           "stroke_colour": "#000000",
-          "stroke_size": 3,
-          "style": "Regular",
+          "stroke_size": 2,
+          "style": "Bold",
           "text": "100%",
           "underline": false
         },
@@ -435,7 +435,7 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "Screen\nOff",
+          "text": "",
           "underline": false
         }
       ]
@@ -497,7 +497,7 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Bold",
-          "text": "Stop\nAuto\nWall",
+          "text": "",
           "underline": false
         }
       ]
@@ -616,12 +616,11 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "Home",
+          "text": "",
           "underline": false
         }
       ]
     },
-    null,
     {
       "action": {
         "controllers": [
@@ -689,10 +688,10 @@
             "visible_in_action_list": true
           },
           "children": null,
-          "context": "Keypad.14.1",
+          "context": "Keypad.13.1",
           "current_state": 0,
           "settings": {
-            "app": "/home/szymon/.local/share/applications/discordX.desktop"
+            "app": "/usr/share/applications/vesktop.desktop"
           },
           "states": [
             {
@@ -700,7 +699,7 @@
               "background_colour": "#000000",
               "colour": "#FFFFFF",
               "family": "Liberation Sans",
-              "image": "0.svg",
+              "image": "plugins/me.amankhanna.oadesktopentry.sdPlugin/icon.png",
               "name": "",
               "show": true,
               "size": 16,
@@ -746,7 +745,7 @@
             "visible_in_action_list": true
           },
           "children": null,
-          "context": "Keypad.14.2",
+          "context": "Keypad.13.2",
           "current_state": 0,
           "settings": {
             "app": "/usr/share/applications/steam.desktop"
@@ -757,7 +756,7 @@
               "background_colour": "#000000",
               "colour": "#FFFFFF",
               "family": "Liberation Sans",
-              "image": "0.svg",
+              "image": "plugins/me.amankhanna.oadesktopentry.sdPlugin/icon.png",
               "name": "",
               "show": true,
               "size": 16,
@@ -803,7 +802,7 @@
             "visible_in_action_list": true
           },
           "children": null,
-          "context": "Keypad.14.3",
+          "context": "Keypad.13.3",
           "current_state": 0,
           "settings": {
             "app": "/home/szymon/.local/share/applications/ferdium.desktop"
@@ -814,7 +813,7 @@
               "background_colour": "#000000",
               "colour": "#FFFFFF",
               "family": "Liberation Sans",
-              "image": "0.svg",
+              "image": "plugins/me.amankhanna.oadesktopentry.sdPlugin/icon.png",
               "name": "",
               "show": true,
               "size": 16,
@@ -827,7 +826,7 @@
           ]
         }
       ],
-      "context": "Keypad.14.0",
+      "context": "Keypad.13.0",
       "current_state": 0,
       "settings": {},
       "states": [
@@ -843,11 +842,12 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "Startup",
+          "text": "\n",
           "underline": false
         }
       ]
     },
+    null,
     null,
     null,
     null

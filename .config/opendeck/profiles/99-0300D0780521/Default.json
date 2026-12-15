@@ -310,73 +310,7 @@
         }
       ]
     },
-    {
-      "action": {
-        "controllers": [
-          "Keypad"
-        ],
-        "disable_automatic_states": true,
-        "icon": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/actions/song-stack@2x.png",
-        "name": "Song Stack",
-        "plugin": "com.ntanis.essentials-for-spotify.sdPlugin",
-        "property_inspector": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/pi/song-stack-button.html",
-        "states": [
-          {
-            "alignment": "middle",
-            "background_colour": "#000000",
-            "colour": "#FFFFFF",
-            "family": "Liberation Sans",
-            "image": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/states/song-stack@2x.png",
-            "name": "",
-            "show": true,
-            "size": 16,
-            "stroke_colour": "#000000",
-            "stroke_size": 3,
-            "style": "Regular",
-            "text": "",
-            "underline": false
-          }
-        ],
-        "supported_in_multi_actions": true,
-        "tooltip": "Displays the information of the current song and offers a variety of control actions.",
-        "uuid": "com.ntanis.essentials-for-spotify.song-stack-button",
-        "visible_in_action_list": true
-      },
-      "children": null,
-      "context": "Keypad.5.0",
-      "current_state": 0,
-      "settings": {
-        "double_press": "next_song",
-        "isInMultiAction": false,
-        "long_press": "like_unlike",
-        "show": [
-          "liked",
-          "artists"
-        ],
-        "single_press": "play_pause",
-        "spotify_device_id": "09f3933b35d1a4a39be2f830ca159befd970440f",
-        "spotify_device_label": "Raspberry Pi 4",
-        "time_display": "duration",
-        "triple_press": "previous_song"
-      },
-      "states": [
-        {
-          "alignment": "middle",
-          "background_colour": "#000000",
-          "colour": "#FFFFFF",
-          "family": "Liberation Sans",
-          "image": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/states/song-stack-unknown@2x.png",
-          "name": "",
-          "show": true,
-          "size": 16,
-          "stroke_colour": "#000000",
-          "stroke_size": 3,
-          "style": "Regular",
-          "text": "",
-          "underline": false
-        }
-      ]
-    },
+    null,
     {
       "action": {
         "controllers": [
@@ -442,69 +376,7 @@
     null,
     null,
     null,
-    {
-      "action": {
-        "controllers": [
-          "Keypad"
-        ],
-        "disable_automatic_states": true,
-        "icon": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/actions/song-stack@2x.png",
-        "name": "Song Stack",
-        "plugin": "com.ntanis.essentials-for-spotify.sdPlugin",
-        "property_inspector": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/pi/song-stack-button.html",
-        "states": [
-          {
-            "alignment": "middle",
-            "background_colour": "#000000",
-            "colour": "#FFFFFF",
-            "family": "Liberation Sans",
-            "image": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/states/song-stack@2x.png",
-            "name": "",
-            "show": true,
-            "size": 16,
-            "stroke_colour": "#000000",
-            "stroke_size": 3,
-            "style": "Regular",
-            "text": "",
-            "underline": false
-          }
-        ],
-        "supported_in_multi_actions": true,
-        "tooltip": "Displays the information of the current song and offers a variety of control actions.",
-        "uuid": "com.ntanis.essentials-for-spotify.song-stack-button",
-        "visible_in_action_list": true
-      },
-      "children": null,
-      "context": "Keypad.11.0",
-      "current_state": 0,
-      "settings": {
-        "double_press": "next_song",
-        "long_press": "like_unlike",
-        "show": [
-          "name"
-        ],
-        "single_press": "play_pause",
-        "time_display": "duration",
-        "triple_press": "previous_song"
-      },
-      "states": [
-        {
-          "alignment": "middle",
-          "background_colour": "#000000",
-          "colour": "#FFFFFF",
-          "family": "Liberation Sans",
-          "image": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/states/song-stack-unknown@2x.png",
-          "name": "",
-          "show": true,
-          "size": 16,
-          "stroke_colour": "#000000",
-          "stroke_size": 3,
-          "style": "Regular",
-          "text": "",
-          "underline": false
-        }
-      ]
-    },
+    null,
     {
       "action": {
         "controllers": [
@@ -557,7 +429,7 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "System",
+          "text": "",
           "underline": false
         }
       ]
@@ -614,7 +486,7 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "Discord",
+          "text": "\n",
           "underline": false
         }
       ]
@@ -673,7 +545,7 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "Player",
+          "text": "\n",
           "underline": false
         }
       ]
@@ -732,29 +604,28 @@
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "Spotify",
+          "text": "\n",
           "underline": false
         }
       ]
     },
-    null,
     {
       "action": {
         "controllers": [
           "Keypad"
         ],
-        "disable_automatic_states": true,
-        "icon": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/actions/song-stack@2x.png",
-        "name": "Song Stack",
-        "plugin": "com.ntanis.essentials-for-spotify.sdPlugin",
-        "property_inspector": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/pi/song-stack-button.html",
+        "disable_automatic_states": false,
+        "icon": "plugins/com.amansprojects.starterpack.sdPlugin/icons/switchProfile.png",
+        "name": "Switch Profile",
+        "plugin": "com.amansprojects.starterpack.sdPlugin",
+        "property_inspector": "plugins/com.amansprojects.starterpack.sdPlugin/propertyInspector/switchProfile.html",
         "states": [
           {
             "alignment": "middle",
             "background_colour": "#000000",
             "colour": "#FFFFFF",
             "family": "Liberation Sans",
-            "image": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/states/song-stack@2x.png",
+            "image": "plugins/com.amansprojects.starterpack.sdPlugin/icons/switchProfile.png",
             "name": "",
             "show": true,
             "size": 16,
@@ -766,42 +637,38 @@
           }
         ],
         "supported_in_multi_actions": true,
-        "tooltip": "Displays the information of the current song and offers a variety of control actions.",
-        "uuid": "com.ntanis.essentials-for-spotify.song-stack-button",
+        "tooltip": "Switch the selected profile",
+        "uuid": "com.amansprojects.starterpack.switchprofile",
         "visible_in_action_list": true
       },
       "children": null,
-      "context": "Keypad.17.0",
+      "context": "Keypad.16.0",
       "current_state": 0,
       "settings": {
-        "double_press": "next_song",
-        "long_press": "like_unlike",
-        "show": [
-          "duration",
-          "progress"
-        ],
-        "single_press": "play_pause",
-        "time_display": "duration",
-        "triple_press": "previous_song"
+        "anticlockwise": "Default",
+        "clockwise": "Default",
+        "device": "99-0300D0780521",
+        "profile": "Home"
       },
       "states": [
         {
-          "alignment": "middle",
+          "alignment": "bottom",
           "background_colour": "#000000",
-          "colour": "#FFFFFF",
-          "family": "Liberation Sans",
-          "image": "plugins/com.ntanis.essentials-for-spotify.sdPlugin/images/states/song-stack-unknown@2x.png",
+          "colour": "#ffffff",
+          "family": "Open Sans",
+          "image": "0.png",
           "name": "",
           "show": true,
-          "size": 16,
+          "size": 20,
           "stroke_colour": "#000000",
           "stroke_size": 3,
           "style": "Regular",
-          "text": "",
+          "text": "\n",
           "underline": false
         }
       ]
-    }
+    },
+    null
   ],
   "sliders": []
 }

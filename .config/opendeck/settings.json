@@ -1,13 +1,13 @@
 {
   "autolaunch": false,
   "background": true,
-  "brightness": 10,
-  "darktheme": true,
+  "brightness": 100,
   "developer": false,
   "disableelgato": false,
   "language": "en",
+  "rotation": 0,
   "separatewine": false,
-  "statistics": true,
+  "statistics": false,
   "updatecheck": true,
-  "version": "2.7.0"
+  "version": "2.10.0"
 }

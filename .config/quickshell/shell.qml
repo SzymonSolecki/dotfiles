@@ -15,6 +15,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
+import Quickshell.Services.Mpris
 
 ShellRoot {
     id: root
@@ -108,6 +109,21 @@ ShellRoot {
         onTriggered: swayncWatcher.running = true
     }
 
+    // ---------- Now playing (MPRIS) ----------
+    // First match wins: Spotify, then ncspot. Add more names (lowercase) if you like.
+    property var musicPlayers: ["spotify", "ncspot"]
+
+    readonly property var player: {
+        const list = Mpris.players.values;
+        for (const name of root.musicPlayers) {
+            const p = list.find(x =>
+                (x.identity ?? "").toLowerCase().includes(name)
+                || (x.dbusName ?? "").toLowerCase().includes(name));
+            if (p) return p;
+        }
+        return null;
+    }
+
     // ---------- Audio ----------
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]
@@ -156,6 +172,7 @@ ShellRoot {
         property color borderTint: Theme.border
         signal clicked()
         signal middleClicked()
+        signal rightClicked()
         signal scrolled(real dy)
 
         Layout.alignment: Qt.AlignVCenter
@@ -172,9 +189,12 @@ ShellRoot {
             enabled: pill.interactive
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-            onClicked: mouse => mouse.button === Qt.MiddleButton
-                ? pill.middleClicked() : pill.clicked()
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.MiddleButton) pill.middleClicked();
+                else if (mouse.button === Qt.RightButton) pill.rightClicked();
+                else pill.clicked();
+            }
             onWheel: w => pill.scrolled(w.angleDelta.y)
         }
 
@@ -722,6 +742,62 @@ ShellRoot {
                             text: "\uf011"          // power-off
                             color: Theme.alert
                         }
+                    }
+                }
+
+                // ===== Now playing: centered on the bar (Spotify / ncspot via MPRIS) =====
+                Pill {
+                    id: musicPill
+                    readonly property var p: root.player
+
+                    anchors.centerIn: parent
+                    // hidden while nothing is playing or paused
+                    visible: p !== null
+                        && p.playbackState !== MprisPlaybackState.Stopped
+                        && (p.trackTitle ?? "") !== ""
+
+                    interactive: true
+                    // left = previous, right = next, middle = play/pause, scroll = player volume
+                    onClicked: p?.previous()
+                    onRightClicked: p?.next()
+                    onMiddleClicked: p?.togglePlaying()
+                    onScrolled: dy => {
+                        if (p && p.volumeSupported)
+                            p.volume = Math.max(0, Math.min(1, p.volume + (dy > 0 ? 0.05 : -0.05)));
+                    }
+
+                    Icon {
+                        text: "\uf1bc"                       // spotify
+                        font.family: "Font Awesome 6 Brands"
+                        font.weight: Font.Normal
+                    }
+                    Txt {
+                        Layout.maximumWidth: 340
+                        elide: Text.ElideRight
+                        color: musicPill.p?.isPlaying ? Theme.text : Theme.textDim
+                        text: {
+                            const a = musicPill.p?.trackArtist ?? "";
+                            const t = musicPill.p?.trackTitle ?? "";
+                            return a !== "" ? a + " – " + t : t;
+                        }
+                    }
+                    NavButton {
+                        icon: "\uf048"                       // backward-step
+                        implicitWidth: 24
+                        implicitHeight: 24
+                        onClicked: musicPill.p?.previous()
+                    }
+                    NavButton {
+                        icon: musicPill.p?.isPlaying ? "\uf04c" : "\uf04b"   // pause / play
+                        implicitWidth: 24
+                        implicitHeight: 24
+                        onClicked: musicPill.p?.togglePlaying()
+                    }
+                    NavButton {
+                        icon: "\uf051"                       // forward-step
+                        implicitWidth: 24
+                        implicitHeight: 24
+                        onClicked: musicPill.p?.next()
                     }
                 }
             }

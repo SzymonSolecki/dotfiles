@@ -77,7 +77,7 @@ hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/loadconfig.s
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("hyprpicker | wl-copy"))
 
-hl.bind(mainMod .. " + CTRL + S", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/hyprshade.sh"))
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("handy --toggle-transcription"))
 hl.bind(mainMod .. " + ALT + G", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/gamemode.sh"))
 hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("~/.config/hypr/scripts/power.sh lock"))
 

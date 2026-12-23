@@ -1,5 +1,5 @@
 //@ pragma UseQApplication
-// Pill-style top bar for Quickshell + Hyprland (Lua config) + SwayNC
+// Pill-style top bar for Quickshell + Hyprland (Lua config), with built-in notifications
 //
 // Bar background is fully transparent; every module is its own rounded pill with a
 // translucent fill and a thin border. Blur comes from a Hyprland layer rule (see README
@@ -16,6 +16,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Services.Mpris
+import Quickshell.Services.Notifications
 
 ShellRoot {
     id: root
@@ -84,29 +85,31 @@ ShellRoot {
         return Quickshell.iconPath(root.specialIcons[n] ?? n, "view-grid-symbolic");
     }
 
-    // ---------- SwayNC state (count + do-not-disturb) ----------
-    property int notifCount: 0
-    property bool dnd: false
+    // ---------- Notifications (this bar IS the notification daemon) ----------
+    property bool dnd: false                    // do not disturb: no pop-ups (critical ones still show)
+    readonly property int notifCount: notifs.trackedNotifications.values.length
 
-    Process {
-        id: swayncWatcher
-        command: ["swaync-client", "-swb"]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                try {
-                    const o = JSON.parse(line);
-                    root.notifCount = parseInt(o.text) || 0;
-                    root.dnd = (o.alt ?? "").indexOf("dnd") !== -1;
-                } catch (e) {}
-            }
+    // notifications currently shown as pop-up toasts (newest first)
+    property var toasts: []
+
+    function hideToast(n) { root.toasts = root.toasts.filter(x => x !== n); }
+    function clearAll() { Array.from(notifs.trackedNotifications.values).forEach(n => n.dismiss()); }
+
+    NotificationServer {
+        id: notifs
+        keepOnReload: true
+        bodySupported: true
+        bodyMarkupSupported: true
+        actionsSupported: true
+        imageSupported: true
+        persistenceSupported: true
+
+        onNotification: n => {
+            n.tracked = true;                           // keep it in the notification center
+            n.closed.connect(() => root.hideToast(n));  // app closed it -> drop the toast
+            if (!root.dnd || n.urgency === NotificationUrgency.Critical)
+                root.toasts = [n, ...root.toasts].slice(0, 4);
         }
-        onExited: restartTimer.start()
-    }
-    Timer {
-        id: restartTimer
-        interval: 2000
-        onTriggered: swayncWatcher.running = true
     }
 
     // ---------- Now playing (MPRIS) ----------
@@ -168,6 +171,9 @@ ShellRoot {
     component Pill: Rectangle {
         id: pill
         default property alias content: inner.data
+        property alias underlay: underlayItem.data     // drawn BEHIND the content (highlights, ripples)
+        property alias overlay: overlayItem.data       // drawn ON TOP of the content (HUDs)
+        property alias row: inner                      // the content row, for positioning highlights
         property bool interactive: false
         property color borderTint: Theme.border
         signal clicked()
@@ -182,6 +188,12 @@ ShellRoot {
         color: Theme.pillFill
         border.width: 1
         border.color: (interactive && ma.containsMouse) ? Theme.borderHover : borderTint
+
+        // smooth hover color and smooth resizing when content changes
+        Behavior on border.color { ColorAnimation { duration: 150 } }
+        Behavior on implicitWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+        Item { id: underlayItem; anchors.fill: parent }
 
         MouseArea {
             id: ma
@@ -203,6 +215,8 @@ ShellRoot {
             anchors.centerIn: parent
             spacing: 7
         }
+
+        Item { id: overlayItem; anchors.fill: parent }
     }
 
     // One row of the power menu
@@ -240,6 +254,191 @@ ShellRoot {
                 Layout.fillWidth: true
                 text: item.label
                 color: item.danger ? Theme.alert : Theme.text
+            }
+        }
+    }
+
+    // Highlight that SLIDES to whichever button is active (workspaces)
+    component SlideHighlight: Rectangle {
+        id: sh
+        property var target: null           // the active button
+        property var row: null              // Pill.row (the layout holding the buttons)
+        property bool armed: false          // no animation while the bar is first being built
+
+        x: (row?.x ?? 0) + (target?.x ?? 0)
+        y: (row?.y ?? 0) + (target?.y ?? 0)
+        width: target?.width ?? 0
+        height: target?.height ?? 20
+        radius: 7
+        color: Theme.activeFill
+        opacity: target ? 1 : 0
+
+        Timer { running: true; interval: 200; onTriggered: sh.armed = true }
+
+        Behavior on x {
+            enabled: sh.armed
+            NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
+        }
+        Behavior on width {
+            enabled: sh.armed
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+    }
+
+    // A ring that grows from the middle of the pill to its edges, fading out
+    component RipplePulse: Rectangle {
+        id: rp
+        property int delay: 0
+
+        anchors.centerIn: parent
+        height: parent.height
+        width: 0
+        radius: 10
+        opacity: 0
+        color: Theme.withAlpha(Theme.primary, 0.16)
+        border.width: 2
+        border.color: Theme.primary
+
+        function fire() { wave.restart(); }
+
+        SequentialAnimation {
+            id: wave
+            PauseAnimation { duration: rp.delay }
+            ParallelAnimation {
+                NumberAnimation {
+                    target: rp; property: "width"
+                    from: 0; to: rp.parent.width
+                    duration: 700; easing.type: Easing.OutCubic
+                }
+                SequentialAnimation {
+                    NumberAnimation { target: rp; property: "opacity"; from: 0; to: 0.9; duration: 90 }
+                    NumberAnimation { target: rp; property: "opacity"; to: 0; duration: 610; easing.type: Easing.OutQuad }
+                }
+            }
+        }
+    }
+
+    // Surface of a popup: slides down from under the bar + fades/scales in, reverses on close
+    component PopupSurface: Rectangle {
+        id: ps
+        property bool open: false
+        property real p: open ? 1 : 0       // 0 = closed, 1 = open (animated)
+
+        Behavior on p {
+            NumberAnimation {
+                duration: ps.open ? 280 : 160
+                easing.type: ps.open ? Easing.OutCubic : Easing.InCubic
+            }
+        }
+
+        anchors.fill: parent
+        radius: 14
+        color: Theme.pillFill
+        border.width: 1
+        border.color: Theme.border
+        opacity: p
+        scale: 0.97 + 0.03 * p
+        transformOrigin: Item.Top
+        transform: Translate { y: -18 * (1 - ps.p) }   // window edge clips it = "slides out from the bar"
+    }
+
+    // Little equalizer: bars dance while `active`, settle to flat dots when not
+    component WaveBars: Item {
+        id: wb
+        property bool active: false
+        property color barColor: Theme.text
+        readonly property var peaks: [11, 15, 9, 14, 10]          // max height per bar
+        readonly property var speeds: [430, 350, 490, 390, 460]   // ms per half-cycle
+
+        Layout.alignment: Qt.AlignVCenter
+        implicitWidth: 5 * 3 + 4 * 2
+        implicitHeight: 16
+
+        Row {
+            anchors.centerIn: parent
+            spacing: 2
+
+            Repeater {
+                model: 5
+                delegate: Rectangle {
+                    id: bar
+                    required property int index
+                    width: 3
+                    height: 3
+                    radius: 1.5
+                    color: wb.barColor
+                    Behavior on color { ColorAnimation { duration: 200 } }
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    SequentialAnimation {
+                        id: dance
+                        loops: Animation.Infinite
+                        NumberAnimation {
+                            target: bar; property: "height"
+                            to: wb.peaks[bar.index]; duration: wb.speeds[bar.index]
+                            easing.type: Easing.InOutSine
+                        }
+                        NumberAnimation {
+                            target: bar; property: "height"
+                            to: 4; duration: wb.speeds[bar.index]
+                            easing.type: Easing.InOutSine
+                        }
+                    }
+                    NumberAnimation {
+                        id: settle
+                        target: bar; property: "height"
+                        to: 3; duration: 300; easing.type: Easing.OutCubic
+                    }
+
+                    // stagger the start so the bars don't move in lockstep
+                    Timer { id: stagger; interval: bar.index * 70; onTriggered: dance.start() }
+
+                    function update() {
+                        if (wb.active) { settle.stop(); stagger.restart(); }
+                        else { stagger.stop(); dance.stop(); settle.start(); }
+                    }
+                    Connections { target: wb; function onActiveChanged() { bar.update(); } }
+                    Component.onCompleted: { if (wb.active) stagger.start(); }
+                }
+            }
+        }
+    }
+
+    // A soft band of light that glides across the pill (play = left to right, pause = right to left)
+    component WaveSweep: Rectangle {
+        id: sw
+        property int delay: 0
+        property bool forward: true
+
+        height: parent.height
+        width: parent.width * 0.45
+        radius: 10
+        x: 0
+        opacity: 0
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Theme.withAlpha(Theme.primary, 0) }
+            GradientStop { position: 0.5; color: Theme.withAlpha(Theme.primary, 0.34) }
+            GradientStop { position: 1.0; color: Theme.withAlpha(Theme.primary, 0) }
+        }
+
+        function fire(fwd) { forward = fwd; run.restart(); }
+
+        SequentialAnimation {
+            id: run
+            PauseAnimation { duration: sw.delay }
+            ScriptAction { script: sw.x = sw.forward ? 0 : sw.parent.width - sw.width }
+            ParallelAnimation {
+                NumberAnimation {
+                    target: sw; property: "x"
+                    to: sw.forward ? sw.parent.width - sw.width : 0
+                    duration: 760; easing.type: Easing.InOutSine
+                }
+                SequentialAnimation {
+                    NumberAnimation { target: sw; property: "opacity"; to: 1; duration: 260 }
+                    NumberAnimation { target: sw; property: "opacity"; to: 0; duration: 500 }
+                }
             }
         }
     }
@@ -375,6 +574,145 @@ ShellRoot {
         }
     }
 
+    // A single notification (used by the pop-up toasts and the notification center)
+    component NotifCard: Rectangle {
+        id: card
+        required property var n
+        property bool toast: false
+        signal expired()
+
+        readonly property bool critical: n.urgency === NotificationUrgency.Critical
+        readonly property string iconSrc: {
+            if (n.image) return n.image;
+            const ic = n.appIcon || n.desktopEntry || "";
+            if (ic.startsWith("/")) return "file://" + ic;
+            return Quickshell.iconPath(ic || "dialog-information", "dialog-information");
+        }
+
+        // toast entrance / exit: slide from the right + fade
+        property real appear: toast ? 0 : 1
+        Component.onCompleted: appear = 1
+        Behavior on appear { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        opacity: appear
+        transform: Translate { x: card.toast ? (1 - card.appear) * 70 : 0 }
+
+        function leave() {                       // play the exit animation, then `expired` fires
+            if (!toast) return;
+            appear = 0;
+            leaveTimer.restart();
+        }
+        Timer { id: leaveTimer; interval: 240; onTriggered: card.expired() }
+
+        implicitHeight: body.implicitHeight + 24
+        radius: 12
+        color: toast ? Theme.pillFill : Theme.withAlpha(Theme.primary, 0.08)
+        border.width: 1
+        border.color: critical ? Theme.alertBorder
+            : (toast ? Theme.border : Theme.withAlpha(Theme.outline, 0.35))
+
+        // toasts disappear on their own (not while hovered, never when critical)
+        HoverHandler { id: hover }
+        Timer {
+            interval: card.n.expireTimeout > 0 ? card.n.expireTimeout * 1000 : 7000
+            running: card.toast && !card.critical && !hover.hovered
+            onTriggered: card.leave()
+        }
+
+        // left click: run the default action (opens the app) / hide toast; right or middle: dismiss
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.LeftButton) {
+                    const d = Array.from(card.n.actions).find(a => a.identifier === "default");
+                    if (d) { d.invoke(); card.n.dismiss(); }
+                    else if (card.toast) card.leave();
+                } else {
+                    card.n.dismiss();
+                }
+            }
+        }
+
+        RowLayout {
+            id: body
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+            spacing: 10
+
+            Image {
+                Layout.alignment: Qt.AlignTop
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
+                visible: source !== ""
+                source: card.iconSrc
+                sourceSize: Qt.size(80, 80)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 3
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Txt {
+                        Layout.fillWidth: true
+                        text: card.n.appName
+                        color: Theme.textDim
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
+                    }
+                    Icon {
+                        text: "\uf00d"                         // xmark
+                        font.pixelSize: 12
+                        color: Theme.textDim
+                        MouseArea {
+                            anchors { fill: parent; margins: -6 }
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: card.n.dismiss()
+                        }
+                    }
+                }
+                Txt {
+                    Layout.fillWidth: true
+                    text: card.n.summary
+                    font.pixelSize: 14
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+                Txt {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: card.n.body
+                    textFormat: Text.StyledText
+                    font.pixelSize: 12
+                    color: Theme.textDim
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 4
+                    elide: Text.ElideRight
+                    onLinkActivated: link => Qt.openUrlExternally(link)
+                }
+                RowLayout {
+                    visible: actionsRep.count > 0
+                    Layout.topMargin: 4
+                    spacing: 6
+                    Repeater {
+                        id: actionsRep
+                        model: Array.from(card.n.actions).filter(a => a.identifier !== "default")
+                        delegate: TextButton {
+                            required property var modelData
+                            label: modelData.text
+                            fontSize: 12
+                            implicitHeight: 24
+                            onClicked: modelData.invoke()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Volume / mic pill: click -> pavucontrol, middle-click -> mute, scroll -> level
     component AudioPill: Pill {
         id: ap
@@ -417,6 +755,10 @@ ShellRoot {
 
             // power menu popup open?
             property bool powerOpen: false
+
+            // notification center open?
+            property bool notifOpen: false
+            property real notifCenterX: 0            // x of the bell (to center the panel under it)
 
             // ---- calendar popup state ----
             property bool calendarOpen: false
@@ -481,6 +823,7 @@ ShellRoot {
                 WlrLayershell.namespace: "quickshell-bar"
 
                 RowLayout {
+                    id: barRow
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     spacing: 8
 
@@ -488,6 +831,9 @@ ShellRoot {
                     Pill {
                         id: wsGroup
                         visible: wsRepeater.count > 0
+
+                        property var activeItem: null           // currently active button
+                        underlay: SlideHighlight { target: wsGroup.activeItem; row: wsGroup.row }
 
                         Repeater {
                             id: wsRepeater
@@ -506,12 +852,25 @@ ShellRoot {
                                 implicitWidth: 22
                                 implicitHeight: 20
                                 radius: 7
-                                color: isActive ? root.pillActive : (wsMouse.containsMouse ? root.pillHover : "transparent")
+                                // the active background is the sliding highlight; this is hover only
+                                color: (wsMouse.containsMouse && !isActive) ? root.pillHover : "transparent"
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                function sync() {
+                                    if (isActive) wsGroup.activeItem = wsBtn;
+                                    else if (wsGroup.activeItem === wsBtn)
+                                        Qt.callLater(() => { if (wsGroup.activeItem === wsBtn) wsGroup.activeItem = null; });
+                                }
+                                onIsActiveChanged: sync()
+                                Component.onCompleted: sync()
 
                                 Txt {
                                     anchors.centerIn: parent
                                     text: wsBtn.modelData.id
                                     color: wsBtn.isActive ? Theme.activeText : Theme.textDim
+                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                    scale: wsBtn.isActive ? 1.12 : 1
+                                    Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
                                     font.pixelSize: 15
                                 }
                                 MouseArea {
@@ -532,6 +891,9 @@ ShellRoot {
                     Pill {
                         id: spGroup
                         visible: spRepeater.count > 0
+
+                        property var activeItem: null
+                        underlay: SlideHighlight { target: spGroup.activeItem; row: spGroup.row }
 
                         Repeater {
                             id: spRepeater
@@ -556,7 +918,16 @@ ShellRoot {
                                 implicitWidth: 24
                                 implicitHeight: 20
                                 radius: 7
-                                color: isActive ? root.pillActive : (spMouse.containsMouse ? root.pillHover : "transparent")
+                                color: (spMouse.containsMouse && !isActive) ? root.pillHover : "transparent"
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                function sync() {
+                                    if (isActive) spGroup.activeItem = spBtn;
+                                    else if (spGroup.activeItem === spBtn)
+                                        Qt.callLater(() => { if (spGroup.activeItem === spBtn) spGroup.activeItem = null; });
+                                }
+                                onIsActiveChanged: sync()
+                                Component.onCompleted: sync()
 
                                 readonly property var glyphDef:
                                     root.specialGlyphs[modelData.name.replace("special:", "")] ?? null
@@ -567,6 +938,9 @@ ShellRoot {
                                     anchors.centerIn: parent
                                     text: spBtn.glyphDef?.g ?? ""
                                     color: spBtn.isActive ? Theme.activeText : Theme.text
+                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                    scale: spBtn.isActive ? 1.15 : 1
+                                    Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
                                     font.family: spBtn.glyphDef?.brand ? "Font Awesome 6 Brands" : "Font Awesome 6 Free"
                                     font.weight: spBtn.glyphDef?.brand ? Font.Normal : Font.Black
                                     font.pixelSize: 14
@@ -612,8 +986,9 @@ ShellRoot {
                         }
                     }
 
-                    // pushes everything below to the right edge
-                    Item { Layout.fillWidth: true }
+                    // pushes everything below to the right edge; also the free space
+                    // the music pill is allowed to use
+                    Item { id: barGap; Layout.fillWidth: true }
 
                     // ===== Volume =====
                     AudioPill {
@@ -651,6 +1026,7 @@ ShellRoot {
                             const p = datePill.mapToItem(null, datePill.width / 2, 0);
                             scope.calCenterX = p.x;
                             scope.powerOpen = false;
+                            scope.notifOpen = false;
                             if (!scope.calendarOpen) scope.goToday();   // always open on today
                             scope.calendarOpen = !scope.calendarOpen;
                         }
@@ -710,11 +1086,19 @@ ShellRoot {
 
                     Sep {}
 
-                    // ===== Notifications (SwayNC) =====
+                    // ===== Notifications: click = open center, right click = do not disturb =====
                     Pill {
+                        id: bellPill
                         interactive: true
-                        borderTint: root.notifCount > 0 ? Theme.alertBorder : Theme.border
-                        onClicked: Quickshell.execDetached(["swaync-client", "-t", "-sw"])
+                        borderTint: root.notifCount > 0 && !root.dnd ? Theme.alertBorder : Theme.border
+                        onClicked: {
+                            const p = bellPill.mapToItem(null, bellPill.width / 2, 0);
+                            scope.notifCenterX = p.x;
+                            scope.powerOpen = false;
+                            scope.calendarOpen = false;
+                            scope.notifOpen = !scope.notifOpen;
+                        }
+                        onRightClicked: root.dnd = !root.dnd
 
                         Icon {
                             text: root.dnd ? "\uf1f6" : "\uf0f3"      // bell-slash / bell
@@ -735,6 +1119,7 @@ ShellRoot {
                         borderTint: Theme.alertBorder
                         onClicked: {
                             scope.calendarOpen = false;
+                            scope.notifOpen = false;
                             scope.powerOpen = !scope.powerOpen;
                         }
 
@@ -750,11 +1135,126 @@ ShellRoot {
                     id: musicPill
                     readonly property var p: root.player
 
-                    anchors.centerIn: parent
-                    // hidden while nothing is playing or paused
+                    // text that is actually shown; swapped mid-fade when the track changes
+                    readonly property string trackText: {
+                        const a = p?.trackArtist ?? "";
+                        const t = p?.trackTitle ?? "";
+                        return a !== "" ? a + " – " + t : t;
+                    }
+                    property string shownText: ""
+                    onTrackTextChanged: {
+                        if (shownText === "") shownText = trackText;
+                        else swapAnim.restart();
+                    }
+                    Component.onCompleted: shownText = trackText
+
+                    function pulse() { rippleA.fire(); rippleB.fire(); }
+                    function sweep(playing) { sweepA.fire(playing); sweepB.fire(playing); }
+
+                    // ---- volume HUD (shown while scrolling) ----
+                    property bool hudActive: false
+                    property real hud: hudActive ? 1 : 0          // 0..1, animated
+                    Behavior on hud { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                    property real volLocal: -1                    // optimistic value while scrolling
+                    readonly property real volNow: volLocal >= 0 ? volLocal : (p?.volume ?? 0)
+                    property real shownVol: volNow                // what the fill/number display (smoothed)
+                    Behavior on shownVol { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                    property real bumpK: 1                        // little "pop" on every step
+
+                    function showHud() {
+                        hudActive = true;
+                        hudTimer.restart();
+                        bump.restart();
+                    }
+                    Timer {
+                        id: hudTimer
+                        interval: 1400
+                        onTriggered: { musicPill.hudActive = false; musicPill.volLocal = -1; }
+                    }
+                    SequentialAnimation {
+                        id: bump
+                        NumberAnimation { target: musicPill; property: "bumpK"; to: 1.18; duration: 70; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: musicPill; property: "bumpK"; to: 1.0; duration: 220; easing.type: Easing.OutBack }
+                    }
+                    // dim the normal content while the HUD is up
+                    Binding { target: musicPill.row; property: "opacity"; value: 1 - 0.8 * musicPill.hud }
+
+                    // two staggered rings behind the content = ripple through the pill
+                    underlay: [
+                        // volume fill: a soft bar that follows the level
+                        Rectangle {
+                            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                            width: parent.width * musicPill.shownVol
+                            radius: 10
+                            color: Theme.withAlpha(Theme.primary, 0.24)
+                            opacity: musicPill.hud
+                        },
+                        RipplePulse { id: rippleA },
+                        RipplePulse { id: rippleB; delay: 140 },
+                        // play/pause wave
+                        WaveSweep { id: sweepA },
+                        WaveSweep { id: sweepB; delay: 140 }
+                    ]
+
+                    // volume readout, centered over the pill
+                    overlay: Row {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        opacity: musicPill.hud
+                        visible: opacity > 0.01
+                        scale: (0.92 + 0.08 * musicPill.hud) * musicPill.bumpK
+
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: musicPill.shownVol <= 0.001 ? "\uf026"          // volume-off
+                                : (musicPill.shownVol < 0.5 ? "\uf027" : "\uf028") // low / high
+                        }
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            font.weight: Font.Bold
+                            text: Math.round(musicPill.shownVol * 100) + "%"
+                        }
+                    }
+
+                    Connections {
+                        target: musicPill.p
+                        ignoreUnknownSignals: true
+                        function onTrackTitleChanged() { musicPill.pulse(); }
+                        function onPlaybackStateChanged() {
+                            // wave runs forward on play, backward on pause
+                            musicPill.sweep(musicPill.p?.playbackState === MprisPlaybackState.Playing);
+                        }
+                    }
+
+                    SequentialAnimation {
+                        id: swapAnim
+                        NumberAnimation { target: trackTxt; property: "opacity"; to: 0; duration: 130 }
+                        ScriptAction { script: musicPill.shownText = musicPill.trackText }
+                        NumberAnimation { target: trackTxt; property: "opacity"; to: 1; duration: 260 }
+                    }
+
+                    // Free space between the left modules and the right modules.
+                    // Ideally the pill sits in the exact center; if that would overlap
+                    // something it slides over, and if it is still too wide the title is shortened.
+                    readonly property real freeLeft: barRow.x + barGap.x + 8
+                    readonly property real freeRight: barRow.x + barGap.x + barGap.width - 8
+                    readonly property real freeW: Math.max(0, freeRight - freeLeft)
+
+                    width: Math.min(implicitWidth, freeW)
+                    x: Math.max(freeLeft, Math.min(parent.width / 2 - width / 2, freeRight - width))
+                    y: (parent.height - height) / 2
+                    Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+                    // let the content row shrink with the pill (the track text elides)
+                    Binding { target: musicPill.row; property: "width"; value: musicPill.width - 22 }
+
+                    // hidden while nothing is playing or paused, or when there is no room at all
                     visible: p !== null
                         && p.playbackState !== MprisPlaybackState.Stopped
                         && (p.trackTitle ?? "") !== ""
+                        && freeW > 170
 
                     interactive: true
                     // left = previous, right = next, middle = play/pause, scroll = player volume
@@ -762,8 +1262,12 @@ ShellRoot {
                     onRightClicked: p?.next()
                     onMiddleClicked: p?.togglePlaying()
                     onScrolled: dy => {
-                        if (p && p.volumeSupported)
-                            p.volume = Math.max(0, Math.min(1, p.volume + (dy > 0 ? 0.05 : -0.05)));
+                        if (!p || !p.volumeSupported) return;
+                        // start from our own last value so fast scrolling accumulates correctly
+                        const v = Math.max(0, Math.min(1, musicPill.volNow + (dy > 0 ? 0.05 : -0.05)));
+                        musicPill.volLocal = v;
+                        p.volume = v;
+                        musicPill.showHud();
                     }
 
                     Icon {
@@ -771,15 +1275,18 @@ ShellRoot {
                         font.family: "Font Awesome 6 Brands"
                         font.weight: Font.Normal
                     }
+                    WaveBars {
+                        active: musicPill.p?.isPlaying ?? false
+                        barColor: active ? Theme.text : Theme.textDim
+                    }
                     Txt {
+                        id: trackTxt
+                        Layout.fillWidth: true            // shrinks (and elides) when space is tight
                         Layout.maximumWidth: 340
                         elide: Text.ElideRight
                         color: musicPill.p?.isPlaying ? Theme.text : Theme.textDim
-                        text: {
-                            const a = musicPill.p?.trackArtist ?? "";
-                            const t = musicPill.p?.trackTitle ?? "";
-                            return a !== "" ? a + " – " + t : t;
-                        }
+                        Behavior on color { ColorAnimation { duration: 200 } }
+                        text: musicPill.shownText
                     }
                     NavButton {
                         icon: "\uf048"                       // backward-step
@@ -806,7 +1313,7 @@ ShellRoot {
             PanelWindow {
                 id: powerPanel
                 screen: scope.modelData
-                visible: scope.powerOpen
+                visible: scope.powerOpen || powerSurface.p > 0.001
                 anchors { top: true; right: true }
                 margins { top: 4; right: 10 }
                 implicitWidth: 180
@@ -821,12 +1328,10 @@ ShellRoot {
                     onCleared: scope.powerOpen = false
                 }
 
-                Rectangle {
-                    anchors.fill: parent
+                PopupSurface {
+                    id: powerSurface
+                    open: scope.powerOpen
                     radius: 12
-                    color: Theme.pillFill
-                    border.width: 1
-                    border.color: Theme.border
 
                     ColumnLayout {
                         id: powerCol
@@ -863,7 +1368,7 @@ ShellRoot {
             PanelWindow {
                 id: calPanel
                 screen: scope.modelData
-                visible: scope.calendarOpen
+                visible: scope.calendarOpen || calSurface.p > 0.001
                 anchors { top: true; left: true }
                 margins {
                     top: 4
@@ -872,6 +1377,7 @@ ShellRoot {
                 }
                 implicitWidth: 720
                 implicitHeight: calCol.implicitHeight + 32
+                Behavior on implicitHeight { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 color: "transparent"
                 WlrLayershell.namespace: "quickshell-bar"
 
@@ -881,12 +1387,9 @@ ShellRoot {
                     onCleared: scope.calendarOpen = false
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 14
-                    color: Theme.pillFill
-                    border.width: 1
-                    border.color: Theme.border
+                PopupSurface {
+                    id: calSurface
+                    open: scope.calendarOpen
 
                     ColumnLayout {
                         id: calCol
@@ -1013,6 +1516,120 @@ ShellRoot {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // ===== Notification center =====
+            PanelWindow {
+                id: notifPanel
+                screen: scope.modelData
+                visible: scope.notifOpen || notifSurface.p > 0.001
+                anchors { top: true; left: true }
+                margins {
+                    top: 4
+                    left: Math.max(8, Math.min(scope.notifCenterX - 210, bar.width - 420 - 8))
+                }
+                implicitWidth: 420
+                implicitHeight: notifCol.implicitHeight + 32
+                Behavior on implicitHeight { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                color: "transparent"
+                WlrLayershell.namespace: "quickshell-bar"
+
+                HyprlandFocusGrab {
+                    windows: [notifPanel, bar]
+                    active: scope.notifOpen
+                    onCleared: scope.notifOpen = false
+                }
+
+                PopupSurface {
+                    id: notifSurface
+                    open: scope.notifOpen
+
+                    ColumnLayout {
+                        id: notifCol
+                        anchors { fill: parent; margins: 16 }
+                        spacing: 12
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Txt {
+                                Layout.fillWidth: true
+                                text: "Notifications"
+                                font.pixelSize: 15
+                            }
+                            TextButton {
+                                label: "Do not disturb"
+                                fontSize: 12
+                                active: root.dnd
+                                onClicked: root.dnd = !root.dnd
+                            }
+                            TextButton {
+                                label: "Clear all"
+                                fontSize: 12
+                                visible: root.notifCount > 0
+                                onClicked: root.clearAll()
+                            }
+                        }
+
+                        Txt {
+                            visible: root.notifCount === 0
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.topMargin: 24
+                            Layout.bottomMargin: 24
+                            text: "No notifications"
+                            color: Theme.textDim
+                        }
+
+                        ListView {
+                            id: notifList
+                            visible: root.notifCount > 0
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.min(contentHeight, 520)
+                            clip: true
+                            spacing: 8
+                            boundsBehavior: Flickable.StopAtBounds
+                            // newest first
+                            model: Array.from(notifs.trackedNotifications.values).reverse()
+
+                            delegate: NotifCard {
+                                required property var modelData
+                                n: modelData
+                                width: notifList.width
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ===== Pop-up toasts for new notifications (on the focused monitor) =====
+            PanelWindow {
+                id: toastPanel
+                screen: scope.modelData
+                visible: root.toasts.length > 0 && !scope.notifOpen
+                    && (Hyprland.focusedMonitor?.name ?? scope.mon?.name) === scope.mon?.name
+                anchors { top: true; right: true }
+                margins { top: 4; right: 10 }
+                implicitWidth: 380
+                implicitHeight: toastCol.implicitHeight
+                color: "transparent"
+                WlrLayershell.namespace: "quickshell-bar"
+
+                ColumnLayout {
+                    id: toastCol
+                    width: parent.width
+                    spacing: 8
+
+                    Repeater {
+                        model: root.toasts
+                        delegate: NotifCard {
+                            required property var modelData
+                            n: modelData
+                            toast: true
+                            Layout.fillWidth: true
+                            onExpired: root.hideToast(modelData)
                         }
                     }
                 }

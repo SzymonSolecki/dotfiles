@@ -89,6 +89,9 @@ ShellRoot {
     property bool dnd: false                    // do not disturb: no pop-ups (critical ones still show)
     readonly property int notifCount: notifs.trackedNotifications.values.length
 
+    // how long a pop-up toast stays on screen (ms); urgent notifications stay until dismissed
+    property int toastTimeout: 5000
+
     // notifications currently shown as pop-up toasts (newest first)
     property var toasts: []
 
@@ -343,68 +346,6 @@ ShellRoot {
         transform: Translate { y: -18 * (1 - ps.p) }   // window edge clips it = "slides out from the bar"
     }
 
-    // Little equalizer: bars dance while `active`, settle to flat dots when not
-    component WaveBars: Item {
-        id: wb
-        property bool active: false
-        property color barColor: Theme.text
-        readonly property var peaks: [11, 15, 9, 14, 10]          // max height per bar
-        readonly property var speeds: [430, 350, 490, 390, 460]   // ms per half-cycle
-
-        Layout.alignment: Qt.AlignVCenter
-        implicitWidth: 5 * 3 + 4 * 2
-        implicitHeight: 16
-
-        Row {
-            anchors.centerIn: parent
-            spacing: 2
-
-            Repeater {
-                model: 5
-                delegate: Rectangle {
-                    id: bar
-                    required property int index
-                    width: 3
-                    height: 3
-                    radius: 1.5
-                    color: wb.barColor
-                    Behavior on color { ColorAnimation { duration: 200 } }
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    SequentialAnimation {
-                        id: dance
-                        loops: Animation.Infinite
-                        NumberAnimation {
-                            target: bar; property: "height"
-                            to: wb.peaks[bar.index]; duration: wb.speeds[bar.index]
-                            easing.type: Easing.InOutSine
-                        }
-                        NumberAnimation {
-                            target: bar; property: "height"
-                            to: 4; duration: wb.speeds[bar.index]
-                            easing.type: Easing.InOutSine
-                        }
-                    }
-                    NumberAnimation {
-                        id: settle
-                        target: bar; property: "height"
-                        to: 3; duration: 300; easing.type: Easing.OutCubic
-                    }
-
-                    // stagger the start so the bars don't move in lockstep
-                    Timer { id: stagger; interval: bar.index * 70; onTriggered: dance.start() }
-
-                    function update() {
-                        if (wb.active) { settle.stop(); stagger.restart(); }
-                        else { stagger.stop(); dance.stop(); settle.start(); }
-                    }
-                    Connections { target: wb; function onActiveChanged() { bar.update(); } }
-                    Component.onCompleted: { if (wb.active) stagger.start(); }
-                }
-            }
-        }
-    }
-
     // A soft band of light that glides across the pill (play = left to right, pause = right to left)
     component WaveSweep: Rectangle {
         id: sw
@@ -579,6 +520,7 @@ ShellRoot {
         id: card
         required property var n
         property bool toast: false
+        property int timeout: 5000              // ms, set by the toast list from root.toastTimeout
         signal expired()
 
         readonly property bool critical: n.urgency === NotificationUrgency.Critical
@@ -613,7 +555,7 @@ ShellRoot {
         // toasts disappear on their own (not while hovered, never when critical)
         HoverHandler { id: hover }
         Timer {
-            interval: card.n.expireTimeout > 0 ? card.n.expireTimeout * 1000 : 7000
+            interval: card.timeout
             running: card.toast && !card.critical && !hover.hovered
             onTriggered: card.leave()
         }
@@ -1275,10 +1217,6 @@ ShellRoot {
                         font.family: "Font Awesome 6 Brands"
                         font.weight: Font.Normal
                     }
-                    WaveBars {
-                        active: musicPill.p?.isPlaying ?? false
-                        barColor: active ? Theme.text : Theme.textDim
-                    }
                     Txt {
                         id: trackTxt
                         Layout.fillWidth: true            // shrinks (and elides) when space is tight
@@ -1287,24 +1225,6 @@ ShellRoot {
                         color: musicPill.p?.isPlaying ? Theme.text : Theme.textDim
                         Behavior on color { ColorAnimation { duration: 200 } }
                         text: musicPill.shownText
-                    }
-                    NavButton {
-                        icon: "\uf048"                       // backward-step
-                        implicitWidth: 24
-                        implicitHeight: 24
-                        onClicked: musicPill.p?.previous()
-                    }
-                    NavButton {
-                        icon: musicPill.p?.isPlaying ? "\uf04c" : "\uf04b"   // pause / play
-                        implicitWidth: 24
-                        implicitHeight: 24
-                        onClicked: musicPill.p?.togglePlaying()
-                    }
-                    NavButton {
-                        icon: "\uf051"                       // forward-step
-                        implicitWidth: 24
-                        implicitHeight: 24
-                        onClicked: musicPill.p?.next()
                     }
                 }
             }
@@ -1628,6 +1548,7 @@ ShellRoot {
                             required property var modelData
                             n: modelData
                             toast: true
+                            timeout: root.toastTimeout
                             Layout.fillWidth: true
                             onExpired: root.hideToast(modelData)
                         }

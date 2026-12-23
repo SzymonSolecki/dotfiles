@@ -1,10 +1,10 @@
 {
-  "primary": "#8ccff1",
-  "background": "#0f1417",
-  "primaryContainer": "#004d65",
-  "onPrimaryContainer": "#bfe8ff",
-  "primaryContainerText": "#bfe8ff",
-  "outline": "#8a9297",
-  "outlineVariant": "#40484c",
+  "primary": "#f8b1dd",
+  "background": "#181115",
+  "primaryContainer": "#6a3459",
+  "onPrimaryContainer": "#ffd8ed",
+  "primaryContainerText": "#ffd8ed",
+  "outline": "#9b8d94",
+  "outlineVariant": "#4f444a",
   "error": "#ffb4ab"
 }

@@ -60,8 +60,6 @@ these outputs, they get overwritten. Edit the template in `.config/matugen/templ
 ## Shell
 
 - Put changes in the fragments under `.config/zshrc/` or `.config/bashrc/`, not in the `.zshrc`/`.bashrc` loaders.
-- The active `~/.zshrc` is a separate file outside this repo; the repo's `.zshrc` is linked as
-  `~/.zshrc.pre-oh-my-zsh`. Editing the repo's `.zshrc` therefore doesn't affect the running shell.
 
 ## Git
 

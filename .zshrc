@@ -13,24 +13,15 @@
 # You can define your custom configuration by adding
 # files in ~/.config/zshrc
 # or by creating a folder ~/.config/zshrc/custom
-# with copies of files from ~/.config/zshrc
+# with you own zshrc configuration
 # -----------------------------------------------------
 
-# -----------------------------------------------------
-# Load modular configarion
-# -----------------------------------------------------
-
-for f in ~/.config/zshrc/*; do
-    if [ ! -d $f ]; then
-        c=`echo $f | sed -e "s=.config/zshrc=.config/zshrc/custom="`
-        [[ -f $c ]] && source $c || source $f
-    fi
-done
-
-# -----------------------------------------------------
-# Load single customization file (if exists)
-# -----------------------------------------------------
-
-if [ -f ~/.zshrc_custom ]; then
-    source ~/.zshrc_custom
+if [ -d ~/.config/zshrc/custom ]; then
+    for f in ~/.config/zshrc/custom/*; do source $f; done
+else
+    for f in ~/.config/zshrc/*; do source $f; done
 fi
+. "$HOME/.local/bin/env"
+
+# opencode
+export PATH=/home/szymon/.opencode/bin:$PATH
